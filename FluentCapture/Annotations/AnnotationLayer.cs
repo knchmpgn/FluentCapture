@@ -1,6 +1,7 @@
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using FluentSnip.Core;
 
 namespace FluentSnip.Annotations;
 
@@ -28,6 +29,7 @@ public sealed class AnnotationLayer : Canvas
     Annotation drawing;
     Point start, last;
     int dragHandle = -1;
+    int hoverHandle = -1;
     bool moved;
     TextBox editor;
     TextAnnotation editing;
@@ -100,8 +102,13 @@ public sealed class AnnotationLayer : Canvas
         var b = a.Bounds;
         if (!b.IsEmpty)
             dc.DrawRectangle(null, new Pen(accent, 1) { DashStyle = DashStyles.Dash }, Rect.Inflate(b, 3, 3));
-        foreach (var h in a.Handles)
-            dc.DrawRectangle(Brushes.White, new Pen(accent, 1.5), new Rect(h.X - 4, h.Y - 4, 8, 8));
+        var hs = a.Handles;
+        for (int i = 0; i < hs.Count; i++)
+        {
+            var h = hs[i];
+            if (i == hoverHandle) dc.DrawRectangle(accent, new Pen(Brushes.White, 1.5), new Rect(h.X - 5, h.Y - 5, 10, 10));
+            else dc.DrawRectangle(Brushes.White, new Pen(accent, 1.5), new Rect(h.X - 4, h.Y - 4, 8, 8));
+        }
     }
 
     // ---------- interaction ----------
@@ -196,6 +203,64 @@ public sealed class AnnotationLayer : Canvas
         var corners = r.Handles; var opp = corners[(handle + 2) % 4];
         double d = Math.Max(Math.Abs(p.X - opp.X), Math.Abs(p.Y - opp.Y));
         return new Point(opp.X + Math.Sign(p.X - opp.X) * d, opp.Y + Math.Sign(p.Y - opp.Y) * d);
+    }
+
+    /// <summary>Cursor for the active tool with no hover / drag state applied.</summary>
+    public Cursor ToolCursor() => AppCursors.ForTool(Tool);
+
+    static Cursor HandleCursor(Annotation a, int i) => a switch
+    {
+        // RectBased handles are TL, TR, BR, BL.
+        RectBased => (i == 0 || i == 2) ? AppCursors.SizeNWSE : AppCursors.SizeNESW,
+        LineAnnotation => AppCursors.Arrow,   // end-point feedback is the highlighted handle, not a special cursor
+        _ => AppCursors.Move
+    };
+
+    /// <summary>
+    /// Cursor for the current interaction state. Mirrors <see cref="PointerDown"/> exactly, so the cursor
+    /// always predicts what a press would do: active gestures first (moving / resizing / erasing / drawing),
+    /// then end-point and corner handles, then movable annotations of the active tool, then the tool itself.
+    /// </summary>
+    public Cursor CursorFor(Point p)
+    {
+        var c = ResolveCursor(p, out int hh);
+        if (hh != hoverHandle) { hoverHandle = hh; InvalidateVisual(); }
+        return c;
+    }
+
+    /// <summary>Clears the hovered-handle highlight (call when the pointer leaves the annotation area).</summary>
+    public void ClearHover() { if (hoverHandle != -1) { hoverHandle = -1; InvalidateVisual(); } }
+
+    Cursor ResolveCursor(Point p, out int hh)
+    {
+        hh = -1;
+        switch (mode)
+        {
+            case Mode.Move: return AppCursors.Moving;
+            case Mode.Handle: hh = dragHandle; return Selected != null ? HandleCursor(Selected, dragHandle) : AppCursors.Moving;
+            case Mode.Erase: return AppCursors.EraserDown;
+            case Mode.Draw: return ToolCursor();
+        }
+
+        if (Tool == AnnotTool.None) return AppCursors.Arrow;
+        if (Tool == AnnotTool.Eraser) return Items.Any(a => a.HitTest(p)) ? AppCursors.EraserHot : AppCursors.Eraser;
+        if (editor != null) return AppCursors.Text;
+
+        if (Selected != null && Selected.Kind == Tool)
+        {
+            var hs = Selected.Handles;
+            for (int i = 0; i < hs.Count; i++)
+                if ((hs[i] - p).Length <= 9) { hh = i; return HandleCursor(Selected, i); }
+        }
+
+        var hit = Items.LastOrDefault(a => a.Kind == Tool && a.HitTest(p));
+        if (hit != null)
+        {
+            // Unselected text: a click edits it, so keep the I-beam; once selected it can be dragged.
+            if (Tool == AnnotTool.Text && hit != Selected) return AppCursors.Text;
+            return AppCursors.Move;
+        }
+        return ToolCursor();
     }
 
     public void PointerUp(Point p)

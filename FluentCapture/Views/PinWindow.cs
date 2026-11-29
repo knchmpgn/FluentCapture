@@ -31,6 +31,7 @@ public sealed class PinToolbarWindow : Window
             {
                 layer.CommitText(); layer.Tool = on ? t : AnnotTool.None; layer.Selected = null; layer.InvalidateVisual();
                 foreach (var kv in tools) kv.Value.IsChecked = kv.Key == layer.Tool;
+                if (Owner is PinWindow pw) pw.Cursor = layer.ToolCursor();
             });
             tools[t] = b; row.Children.Add(b);
         }
@@ -169,17 +170,21 @@ public sealed class PinWindow : Window
     void OnLeftDown(object s, MouseButtonEventArgs e)
     {
         Focus();
-        if (annotating && layer.PointerDown(LocalToImage(e), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))) { drawingNow = true; CaptureMouse(); return; }
+        if (annotating && layer.PointerDown(LocalToImage(e), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))) { drawingNow = true; CaptureMouse(); Cursor = layer.CursorFor(LocalToImage(e)); return; }
         if (e.ClickCount == 2) { Close(); return; }
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { StartDragOut(); return; }
         if (!IsLocked) { try { DragMove(); } catch { } rect = WinHelper.GetPixelRect(this); toolbar?.PlaceBelow(rect); }
     }
 
-    void OnMove(object s, MouseEventArgs e) { if (drawingNow) layer.PointerMove(LocalToImage(e), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)); }
+    void OnMove(object s, MouseEventArgs e)
+    {
+        if (drawingNow) layer.PointerMove(LocalToImage(e), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+        Cursor = annotating ? layer.CursorFor(LocalToImage(e)) : Cursors.Arrow;
+    }
 
     void OnLeftUp(object s, MouseButtonEventArgs e)
     {
-        if (drawingNow) { drawingNow = false; ReleaseMouseCapture(); layer.PointerUp(LocalToImage(e)); }
+        if (drawingNow) { drawingNow = false; ReleaseMouseCapture(); layer.PointerUp(LocalToImage(e)); Cursor = layer.CursorFor(LocalToImage(e)); }
     }
 
     void OnOtherDown(object s, MouseButtonEventArgs e)
@@ -298,9 +303,10 @@ public sealed class PinWindow : Window
         if (annotating)
         {
             layer.Color = Ui.ParseColor(SettingsService.Current.AnnotColor, Colors.Red); layer.Size = SettingsService.Current.AnnotSize;
-            toolbar = new PinToolbarWindow(this, layer); toolbar.Show(); toolbar.PlaceBelow(rect);
+            Cursor = layer.ToolCursor();
+toolbar = new PinToolbarWindow(this, layer); toolbar.Show(); toolbar.PlaceBelow(rect);
         }
-        else { layer.CommitText(); layer.Tool = AnnotTool.None; layer.Selected = null; layer.InvalidateVisual(); toolbar?.Close(); toolbar = null; }
+        else { layer.CommitText(); layer.Tool = AnnotTool.None; layer.Selected = null; layer.InvalidateVisual(); toolbar?.Close(); toolbar = null; Cursor = Cursors.Arrow; }
     }
 
     void SaveAs(bool quick)

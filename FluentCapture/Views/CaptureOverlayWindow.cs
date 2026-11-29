@@ -70,7 +70,7 @@ public sealed class CaptureOverlayWindow : Window
         showCursor = cfg.ShowCursor && snap.CursorPatch != null;
 
         WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true;
-        AllowsTransparency = false; Background = Brushes.Black; Cursor = Cursors.Cross;
+        AllowsTransparency = false; Background = Brushes.Black; Cursor = AppCursors.Crosshair;
         WindowStartupLocation = WindowStartupLocation.Manual; Left = 0; Top = 0; Width = 200; Height = 200;
         UseLayoutRounding = true; SnapsToDevicePixels = true;
 
@@ -229,7 +229,7 @@ public sealed class CaptureOverlayWindow : Window
         tool = t; layer.Tool = t; layer.Selected = null; layer.InvalidateVisual();
         foreach (var kv in toolButtons) kv.Value.IsChecked = kv.Key == t;
         UpdateOptionVisibility();
-        Cursor = t == AnnotTool.None ? Cursors.Cross : Cursors.Pen;
+        if (phase == Phase.Selected) UpdateCursor(curPos); else Cursor = AppCursors.Crosshair;
         LayoutToolbars();
     }
 
@@ -400,10 +400,18 @@ public sealed class CaptureOverlayWindow : Window
         return sel.Contains(p) ? Handle.Move : Handle.None;
     }
 
+    /// <summary>Hover cursor once a selection exists: annotation-tool states inside it, selection handles elsewhere.</summary>
+    void UpdateCursor(Point p)
+    {
+        if (OverUi) { Cursor = AppCursors.Arrow; layer.ClearHover(); return; }
+        if (tool != AnnotTool.None && sel.Contains(p)) Cursor = layer.CursorFor(p);
+        else { layer.ClearHover(); Cursor = CursorFor(HitHandle(p)); }
+    }
+
     static Cursor CursorFor(Handle h) => h switch
     {
-        Handle.TL or Handle.BR => Cursors.SizeNWSE, Handle.TR or Handle.BL => Cursors.SizeNESW,
-        Handle.T or Handle.B => Cursors.SizeNS, Handle.L or Handle.R => Cursors.SizeWE, Handle.Move => Cursors.SizeAll, _ => Cursors.Cross
+        Handle.TL or Handle.BR => AppCursors.SizeNWSE, Handle.TR or Handle.BL => AppCursors.SizeNESW,
+        Handle.T or Handle.B => AppCursors.SizeNS, Handle.L or Handle.R => AppCursors.SizeWE, Handle.Move => AppCursors.Arrow, _ => AppCursors.Crosshair
     };
 
     // ------------------------------------------------------------------ mouse
@@ -418,7 +426,7 @@ public sealed class CaptureOverlayWindow : Window
             if (e.ClickCount == 2 && tool == AnnotTool.None && sel.Contains(p)) { CopySelection(true); return; }
             if (tool != AnnotTool.None && sel.Contains(p))
             {
-                if (layer.PointerDown(p, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))) { annotating = true; root.CaptureMouse(); return; }
+                if (layer.PointerDown(p, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))) { annotating = true; root.CaptureMouse(); Cursor = layer.CursorFor(p); return; }
             }
             if (tool == AnnotTool.None || !sel.Contains(p))
             {
@@ -437,7 +445,7 @@ public sealed class CaptureOverlayWindow : Window
         var p = Clamp(e.GetPosition(root)); curPos = p;
         if (cfg.DetectUiElements || true) { /* detection only in idle */ }
 
-        if (annotating) { layer.PointerMove(p, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)); return; }
+        if (annotating) { layer.PointerMove(p, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)); Cursor = layer.CursorFor(p); return; }
 
         if (phase == Phase.Idle)
         {
@@ -464,9 +472,8 @@ public sealed class CaptureOverlayWindow : Window
 
         if (phase == Phase.Selected)
         {
-            if (OverUi) { Cursor = Cursors.Arrow; mag.Visibility = Visibility.Collapsed; return; }
-            if (tool != AnnotTool.None && sel.Contains(p)) Cursor = tool == AnnotTool.Eraser ? Cursors.Cross : Cursors.Pen;
-            else Cursor = CursorFor(HitHandle(p));
+            if (OverUi) { Cursor = AppCursors.Arrow; layer.ClearHover(); mag.Visibility = Visibility.Collapsed; return; }
+            UpdateCursor(p);
         }
         RefreshVisual(); UpdateMagnifier(p);
     }
@@ -500,7 +507,7 @@ public sealed class CaptureOverlayWindow : Window
     {
         var p = e.GetPosition(root);
         if (root.IsMouseCaptured) root.ReleaseMouseCapture();
-        if (annotating) { annotating = false; layer.PointerUp(p); return; }
+        if (annotating) { annotating = false; layer.PointerUp(p); UpdateCursor(Clamp(p)); return; }
 
         if (phase == Phase.Selecting)
         {
@@ -513,7 +520,7 @@ public sealed class CaptureOverlayWindow : Window
             else if (sel.Width < 3 || sel.Height < 3) { phase = Phase.Idle; sel = default; }
             else phase = Phase.Selected;
             if (phase == Phase.Selected && intent == OverlayIntent.Record) { StartRecording(); return; }
-            if (phase == Phase.Selected) { SetSelection(sel); Cursor = Cursors.Arrow; }
+            if (phase == Phase.Selected) { SetSelection(sel); Cursor = AppCursors.Arrow; }
             RefreshVisual(); LayoutToolbars(); UpdateMagnifier(p);
         }
         dragHandle = Handle.None;
@@ -525,7 +532,7 @@ public sealed class CaptureOverlayWindow : Window
         if (phase != Phase.Idle)
         {
             phase = Phase.Idle; sel = default; layer.Clear(); SetTool(AnnotTool.None); qrHits.Clear();
-            toolbar.Visibility = optionBar.Visibility = Visibility.Collapsed; Cursor = Cursors.Cross;
+            toolbar.Visibility = optionBar.Visibility = Visibility.Collapsed; Cursor = AppCursors.Crosshair;
             RefreshVisual(); UpdateCandidate(curPos); UpdateMagnifier(curPos);
         }
         else CloseOverlay();
