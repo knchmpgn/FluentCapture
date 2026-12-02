@@ -355,7 +355,7 @@ toolbar = new PinToolbarWindow(this, layer); toolbar.Show(); toolbar.PlaceBelow(
         Sub("Rotate 90° clockwise", new RotateTransform(90)); Sub("Rotate 90° counter-clockwise", new RotateTransform(-90));
         Sub("Flip horizontally", new ScaleTransform(-1, 1)); Sub("Flip vertically", new ScaleTransform(1, -1));
         m.Items.Add(tr);
-        m.Items.Add(Item("Reset size && opacity", Icons.Back, () => { zoom = 1; opacity = 1; Resize(1); WinHelper.SetOpacity(this, 1); }));
+        m.Items.Add(Item("Reset size & opacity", Icons.Back, () => { zoom = 1; opacity = 1; Resize(1); WinHelper.SetOpacity(this, 1); }));
         m.Items.Add(new Separator());
         m.Items.Add(Item("Close", Icons.Close, Close, "Esc"));
         ContextMenu = m;

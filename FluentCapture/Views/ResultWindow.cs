@@ -36,7 +36,7 @@ public sealed class ResultWindow : Window
         var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
         var copy = new Button { Content = "Copy", Style = Ui.Style("AccentButton") };
         copy.Click += (_, _) => { SetClip(box.Text); ToastWindow.Show("Copied to clipboard"); };
-        var copyClose = new Button { Content = "Copy && close", Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(14, 6, 14, 6) };
+        var copyClose = new Button { Content = "Copy & close", Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(14, 6, 14, 6) };
         copyClose.Click += (_, _) => { SetClip(box.Text); Close(); };
         if (allowOpenLink)
         {
