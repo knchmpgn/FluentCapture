@@ -330,7 +330,7 @@ toolbar = new PinToolbarWindow(this, layer); toolbar.Show(); toolbar.PlaceBelow(
     {
         var m = new ContextMenu();
         // Fixed-width icon slot with a right margin widens the icon-to-text gap and keeps labels aligned.
-        TextBlock MenuIcon(string glyph) { var g = Ui.Glyph(glyph, 14); g.Width = 16; g.Margin = new Thickness(0, 0, 10, 0); return g; }
+        TextBlock MenuIcon(string glyph) { var g = Ui.Glyph(glyph, 14); g.Width = 16; g.Margin = new Thickness(0, 0, 4, 0); return g; }
         MenuItem Item(string text, string glyph, Action a, string gesture = null)
         {
             var mi = new MenuItem { Header = text, Icon = MenuIcon(glyph), InputGestureText = gesture };
@@ -340,7 +340,7 @@ toolbar = new PinToolbarWindow(this, layer); toolbar.Show(); toolbar.PlaceBelow(
         if (Kind == PinKind.Text && Payload != null) m.Items.Add(Item("Copy text", Icons.Text, () => Clipboard.SetText(Payload)));
         if (Kind == PinKind.Color && Payload != null) m.Items.Add(Item("Copy color code", Icons.Color, () => Clipboard.SetText(Payload)));
         if (Kind == PinKind.File && Payload != null) m.Items.Add(Item("Show in folder", Icons.Folder, () => CaptureActions.ShowInFolder(Payload)));
-        m.Items.Add(Item("Save as…", Icons.Save, () => SaveAs(false), "Ctrl+S"));
+        m.Items.Add(Item("Save as…", Icons.SaveAs, () => SaveAs(false), "Ctrl+S"));
         m.Items.Add(Item("Quick save", Icons.Save, () => SaveAs(true), "Ctrl+Shift+S"));
         m.Items.Add(new Separator());
         m.Items.Add(Item("Annotate", Icons.Edit, ToggleAnnotate, "Space"));

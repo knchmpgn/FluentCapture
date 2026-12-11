@@ -13,7 +13,7 @@ public static class Icons
         Ocr = "\uF19D", Qr = "\uED14", Scroll = "\uECE7", Lock = "\uE72E", Unlock = "\uE785",
         Rotate = "\uE7AD", Folder = "\uE8B7", Link = "\uE71B", Eye = "\uE7B3", Hide = "\uE890", Color = "\uE790",
         Eyedropper = "\uE790", Paste = "\uE77F", Clock = "\uE917", Picture = "\uE8B9", Home = "\uE80F", Info = "\uE946",
-        Keyboard = "\uE765", Save2 = "\uE78C", Chevron = "\uE76C", Back = "\uE72B", Add = "\uE710", Check = "\uE73E",
+        Keyboard = "\uE765", Save2 = "\uE78C", SaveAs = "\uE792", Chevron = "\uE76C", Back = "\uE72B", Add = "\uE710", Check = "\uE73E",
         Brush = "\uE790", Library = "\uE8F1", Number = "\uF146", Volume = "\uE767", Mic = "\uE720", Exit = "\uE7E8", Page = "\uE7C3", Globe = "\uE774", Capture = "\uE7A8", Pen = "\uE76D", Record = "\uE7C8", Clear = "\uE894";
 }
 
