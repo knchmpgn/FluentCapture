@@ -329,9 +329,11 @@ toolbar = new PinToolbarWindow(this, layer); toolbar.Show(); toolbar.PlaceBelow(
     void BuildMenu()
     {
         var m = new ContextMenu();
+        // Fixed-width icon slot with a right margin widens the icon-to-text gap and keeps labels aligned.
+        TextBlock MenuIcon(string glyph) { var g = Ui.Glyph(glyph, 14); g.Width = 16; g.Margin = new Thickness(0, 0, 10, 0); return g; }
         MenuItem Item(string text, string glyph, Action a, string gesture = null)
         {
-            var mi = new MenuItem { Header = text, Icon = Ui.Glyph(glyph, 14), InputGestureText = gesture };
+            var mi = new MenuItem { Header = text, Icon = MenuIcon(glyph), InputGestureText = gesture };
             mi.Click += (_, _) => a(); return mi;
         }
         m.Items.Add(Item("Copy", Icons.Copy, () => Imaging.CopyToClipboard(Current()), "Ctrl+C"));
@@ -350,12 +352,12 @@ toolbar = new PinToolbarWindow(this, layer); toolbar.Show(); toolbar.PlaceBelow(
         m.Items.Add(Item("Thumbnail", Icons.Picture, () => ToggleThumbnail(), "R"));
         m.Items.Add(Item("Mouse pass-through", Icons.Eye, TogglePenetration));
         m.Items.Add(Item("Set title…", Icons.Edit, Rename, "F2"));
-        var tr = new MenuItem { Header = "Transform", Icon = Ui.Glyph(Icons.Rotate, 14) };
+        var tr = new MenuItem { Header = "Transform", Icon = MenuIcon(Icons.Rotate) };
         void Sub(string t, Transform tf) { var mi = new MenuItem { Header = t }; mi.Click += (_, _) => Transform(tf); tr.Items.Add(mi); }
         Sub("Rotate 90° clockwise", new RotateTransform(90)); Sub("Rotate 90° counter-clockwise", new RotateTransform(-90));
         Sub("Flip horizontally", new ScaleTransform(-1, 1)); Sub("Flip vertically", new ScaleTransform(1, -1));
         m.Items.Add(tr);
-        m.Items.Add(Item("Reset size & opacity", Icons.Back, () => { zoom = 1; opacity = 1; Resize(1); WinHelper.SetOpacity(this, 1); }));
+        m.Items.Add(Item("Reset size & opacity", Icons.Undo, () => { zoom = 1; opacity = 1; Resize(1); WinHelper.SetOpacity(this, 1); }));
         m.Items.Add(new Separator());
         m.Items.Add(Item("Close", Icons.Close, Close, "Esc"));
         ContextMenu = m;
